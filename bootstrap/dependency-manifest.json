@@ -1,0 +1,69 @@
+{
+  "version": "1.0.0",
+  "description": "视频剪辑智能体 - 依赖清单",
+  "dependencies": {
+    "python": {
+      "display_name": "Python",
+      "version": "3.11.9",
+      "min_version": "3.11.0",
+      "max_version": "3.12.99",
+      "arch": "x64",
+      "download_url": "https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip",
+      "expected_sha256": "",
+      "runtime_path": "runtime/python",
+      "executable": "python.exe",
+      "verify_command": ["--version"],
+      "verify_expected": "Python 3.11"
+    },
+    "nodejs": {
+      "display_name": "Node.js",
+      "version": "22.14.0",
+      "min_version": "18.0.0",
+      "arch": "x64",
+      "download_url": "https://nodejs.org/dist/v22.14.0/node-v22.14.0-win-x64.zip",
+      "expected_sha256": "",
+      "runtime_path": "runtime/node",
+      "executable": "node.exe",
+      "verify_command": ["--version"],
+      "verify_expected": "v22"
+    },
+    "ffmpeg": {
+      "display_name": "FFmpeg",
+      "version": "7.1",
+      "min_version": "6.0",
+      "arch": "x64",
+      "download_url": "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",
+      "expected_sha256": "",
+      "runtime_path": "runtime/ffmpeg",
+      "executable": "bin/ffmpeg.exe",
+      "executable_ffprobe": "bin/ffprobe.exe",
+      "verify_command": ["-version"],
+      "verify_expected": "ffmpeg version"
+    },
+    "whisper_model": {
+      "display_name": "faster-whisper base 模型",
+      "version": "base",
+      "download_url": "https://huggingface.co/Systran/faster-whisper-base/resolve/main",
+      "runtime_path": "models/faster-whisper-base",
+      "required_files": ["model.bin", "config.json", "tokenizer.json"],
+      "verify_expected": "model.bin"
+    }
+  },
+  "python_packages": {
+    "requirements_file": "requirements-lock.txt",
+    "install_path": "runtime/python/Lib/site-packages",
+    "packages": [
+      "pydantic>=2.0.0",
+      "faster-whisper>=1.0.0",
+      "ctranslate2>=4.0.0",
+      "onnxruntime>=1.15.0",
+      "av>=18.0.0",
+      "numpy>=1.24.0",
+      "zhconv>=1.4.3",
+      "PyYAML>=6.0",
+      "tqdm>=4.60.0",
+      "tokenizers>=0.15.0",
+      "huggingface_hub>=0.20.0"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "preserve_english_terms": [
+    "AI",
+    "API",
+    "ASR",
+    "GPU",
+    "CPU",
+    "FFmpeg",
+    "OpenAI",
+    "Whisper"
+  ]
+}

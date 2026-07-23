@@ -1,0 +1,21 @@
+{
+  "dxt_version": "0.1",
+  "name": "@aipy-pro/video-edit-agent",
+  "display_name": "视频剪辑智能体",
+  "version": "1.0.0",
+  "description": "智能视频剪辑工具，自动识别语音生成字幕，去重排序，一键导出成品视频",
+  "author": {
+    "name": "AiPy"
+  },
+  "icon": "icon.svg",
+  "server": {
+    "type": "node",
+    "entry_point": "startup.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/startup.js"],
+      "env": {}
+    }
+  },
+  "keywords": ["embed-webview"]
+}

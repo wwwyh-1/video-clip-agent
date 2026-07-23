@@ -1,0 +1,72 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual env
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# Env / secrets
+.env
+.env.local
+.env.*.local
+
+# Runtime outputs
+work/
+output/
+outputs/
+cache/
+logs/
+tmp/
+temp/
+reports/
+
+# Job runtime data
+data/jobs/
+data/test_input/
+
+# Keep source data structure but not large files
+test_data/input/*
+!test_data/input/.gitkeep
+test_inputs/*
+!test_inputs/.gitkeep
+
+# Media files
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.wav
+*.mp3
+*.aac
+*.flac
+
+# Large AI model files
+*.pt
+*.pth
+*.bin
+*.onnx
+*.safetensors
+/models/
+!app/models/
+
+# Node
+node_modules/
+dist/
+build/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

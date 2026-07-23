@@ -1,0 +1,21 @@
+# 视频剪辑智能体 - Python 依赖锁定文件
+# 生成时间: 2026-07-14
+# 已验证版本，用于便携部署
+pydantic==2.13.4
+faster-whisper==1.2.1
+ctranslate2==4.8.1
+onnxruntime==1.27.0
+av==18.0.0
+numpy==2.4.6
+zhconv==1.4.3
+PyYAML==6.0.3
+tqdm==4.68.4
+tokenizers==0.23.1
+huggingface_hub==1.22.0
+annotated-types==0.7.0
+filelock==3.29.6
+fsspec==2026.6.0
+packaging==26.2
+protobuf==7.35.1
+certifi==2026.6.17
+typing_extensions==4.16.0

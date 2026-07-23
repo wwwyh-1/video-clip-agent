@@ -1,0 +1,22 @@
+{
+  "version": "1.0.0",
+  "description": "视频剪辑智能体 - 依赖校验哈希表",
+  "checksums": {
+    "python-3.11.9-embed-amd64.zip": {
+      "sha256": "",
+      "url": "https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip",
+      "size": 0
+    },
+    "node-v22.14.0-win-x64.zip": {
+      "sha256": "",
+      "url": "https://nodejs.org/dist/v22.14.0/node-v22.14.0-win-x64.zip",
+      "size": 0
+    },
+    "ffmpeg-release-essentials.zip": {
+      "sha256": "",
+      "url": "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",
+      "size": 0
+    }
+  },
+  "note": "SHA-256 值将在首次下载时自动计算并填充"
+}

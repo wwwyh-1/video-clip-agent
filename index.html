@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视频剪辑智能体</title>
+    <style>
+        /* ========== CSS 变量 & 重置 ========== */
+        :root {
+            --primary: #007bff;
+            --primary-hover: #0056b3;
+            --primary-light: rgba(0,123,255,0.08);
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg-page: #f0f2f5;
+            --bg-card: #ffffff;
+            --bg-sidebar: #f8f9fb;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --text-muted: #94a3b8;
+            --border: #e2e8f0;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --radius-xs: 6px;
+            --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+            --shadow-lg: 0 4px 20px rgba(0,0,0,0.1);
+            --header-height: 56px;
+            --timeline-height: 140px;
+        }
+        [data-theme="dark"] {
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --primary-light: rgba(59,130,246,0.12);
+            --bg-page: #0f1117;
+            --bg-card: #1a1d27;
+            --bg-sidebar: #141720;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: #2d3142;
+            --shadow: 0 1px 3px rgba(0,0,0,0.2);
+            --shadow-lg: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: var(--bg-page);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        /* ========== 标题栏 ========== */
+        .header {
+            height: var(--header-height);
+            background: linear-gradient(135deg, #007bff, #0056b3);
+            color: white;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            flex-shrink: 0;
+            z-index: 100;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .header-left .logo {
+            font-size: 22px;
+        }
+        .header-left h1 {
+            font-size: 17px;
+            font-weight: 600;
+        }
+        .header-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: nowrap;
+        }
+        .header-actions button {
+            padding: 7px 14px;
+            border: none;
+            border-radius: var(--radius-xs);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            background: rgba(255,255,255,0.18);
+            color: white;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .header-actions button:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        .header-actions .btn-primary-action {
+            background: white;
+            color: #007bff;
+        }
+        .header-actions .btn-primary-action:hover {
+            background: #f0f0f0;
+        }
+        .header-actions .btn-primary-action:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        /* ========== 主体布局 ========== */
+        .main-body {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 320px 1fr 320px;
+            grid-template-rows: 1fr var(--timeline-height);
+            gap: 1px;
+            background: var(--border);
+            overflow: hidden;
+        }
+        /* 左侧面板 */
+        .panel-left {
+            background: var(--bg-sidebar);
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        /* 中间面板 */
+        .panel-center {
+            background: var(--bg-card);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        /* 右侧面板 */
+        .panel-right {
+            background: var(--bg-sidebar);
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        /* 底部时间轴 */
+        .panel-timeline {
+            grid-column: 1 / -1;
+            background: var(--bg-card);
+            padding: 10px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            overflow: hidden;
+        }
+        /* ========== 卡片通用 ========== */
+        .section-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+        .section-title .badge {
+            background: var(--primary);
+            color: white;
+            font-size: 11px;
+            padding: 1px 7px;
+            border-radius: 10px;
+            font-weight: 500;
+        }
+        /* ========== 上传区 ========== */
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius-sm);
+            padding: 24px 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: var(--bg-card);
+            flex-shrink: 0;
+        }
+        .upload-zone:hover {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+        .upload-zone.dragover {
+            border-color: var(--primary);
+            background: var(--primary-light);
+            transform: scale(1.01);
+        }
+        .upload-zone .icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+        .upload-zone .text {
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .upload-zone .text strong {
+            color: var(--primary);
+        }
+        .upload-zone .hint {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+        /* ========== 视频列表 ========== */
+        .video-list-container {
+            flex: 1;
+            overflow-y: auto;
+            min-height: 0;
+        }
+        .video-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .video-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xs);
+            background: var(--bg-card);
+            transition: all 0.15s ease;
+            cursor: grab;
+            user-select: none;
+        }
+        .video-item:active { cursor: grabbing; }
+        .video-item.dragging { opacity: 0.4; }
+        .video-item.drag-over { border-color: var(--primary); background: var(--primary-light); }
+        .video-item.uploading { border-color: var(--warning); }
+        .video-item.failed { border-color: var(--danger); background: rgba(239,68,68,0.06); }
+        .video-item .thumb {
+            width: 48px;
+            height: 36px;
+            border-radius: 4px;
+            background: #1a1a2e;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            overflow: hidden;
+        }
+        .video-item .thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .video-item .order-badge {
+            width: 22px;
+            height: 22px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .video-item .info {
+            flex: 1;
+            min-width: 0;
+        }
+        .video-item .info .name {
+            font-size: 13px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .video-item .info .meta {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 1px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .video-item .status {
+            font-weight: 600;
+        }
+        .video-item .status.uploading { color: var(--warning); }
+        .video-item .status.uploaded { color: var(--success); }
+        .video-item .status.failed { color: var(--danger); }
+        .video-item .drag-handle {
+            cursor: grab;
+            color: var(--text-muted);
+            font-size: 16px;
+            opacity: 0.4;
+            flex-shrink: 0;
+        }
+        .video-item .delete-btn {
+            padding: 2px 6px;
+            border: none;
+            border-radius: 4px;
+            background: transparent;
+            color: var(--danger);
+            cursor: pointer;
+            font-size: 14px;
+            opacity: 0.4;
+            transition: opacity 0.15s;
+            flex-shrink: 0;
+        }
+        .video-item .delete-btn:hover { opacity: 1; }
+        /* ========== 预览区 ========== */
+        .preview-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+            min-height: 0;
+        }
+        .preview-area {
+            flex: 1;
+            background: #000;
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 200px;
+        }
+        .preview-area video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            cursor: pointer;
+        }
+        .preview-placeholder {
+            text-align: center;
+            color: #666;
+            padding: 20px;
+        }
+        .preview-placeholder .icon {
+            font-size: 56px;
+            margin-bottom: 12px;
+        }
+        .preview-placeholder .text {
+            font-size: 15px;
+            line-height: 1.6;
+        }
+        /* 字幕覆盖层 */
+        .subtitle-overlay {
+            position: absolute;
+            bottom: 40%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            max-width: 600px;
+            text-align: center;
+            pointer-events: none;
+        }
+        .subtitle-overlay .sub-line {
+            display: inline-block;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-size: 18px;
+            line-height: 1.5;
+            pointer-events: auto;
+            cursor: pointer;
+            transition: background 0.15s;
+            max-width: 100%;
+            word-break: break-word;
+        }
+        .subtitle-overlay .sub-line:hover {
+            background: rgba(0,123,255,0.8);
+        }
+        .subtitle-overlay .sub-line.editing {
+            background: rgba(0,123,255,0.9);
+            padding: 4px 12px;
+        }
+        .subtitle-overlay .sub-line input {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid white;
+            color: white;
+            font-size: 18px;
+            text-align: center;
+            outline: none;
+            width: 100%;
+            min-width: 100px;
+        }
+        /* ========== 进度条 ========== */
+        .progress-container {
+            padding: 0 12px 12px;
+            flex-shrink: 0;
+        }
+        .download-bar {
+            display: none;
+            padding: 8px 12px;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .download-bar.show { display: flex; }
+        .download-bar button {
+            padding: 6px 14px;
+            border: 1px solid var(--primary);
+            border-radius: var(--radius-xs);
+            font-size: 13px;
+            cursor: pointer;
+            background: var(--bg-card);
+            color: var(--primary);
+            transition: all 0.15s;
+        }
+        .download-bar button:hover {
+            background: var(--primary);
+            color: white;
+        }
+        .download-bar button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .progress-bar {
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .progress-bar .fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), #00d4ff);
+            border-radius: 2px;
+            transition: width 0.5s ease;
+        }
+        .progress-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .progress-text .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        /* ========== 字幕精修区 ========== */
+        .subtitle-list {
+            flex: 1;
+            overflow-y: auto;
+            min-height: 0;
+        }
+        .subtitle-item {
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xs);
+            margin-bottom: 4px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .subtitle-item:hover {
+            border-color: var(--primary);
+        }
+        .subtitle-item.active {
+            border-color: var(--primary);
+            background: var(--primary-light);
+            box-shadow: 0 0 0 1px var(--primary);
+        }
+        .subtitle-item .time {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+            font-family: "SF Mono", "Fira Code", monospace;
+        }
+        .subtitle-item .text {
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .subtitle-item .text-input {
+            width: 100%;
+            padding: 4px 6px;
+            border: 1px solid var(--primary);
+            border-radius: 4px;
+            font-size: 13px;
+            background: var(--bg-card);
+            color: var(--text-primary);
+            outline: none;
+        }
+        .subtitle-item .time-inputs {
+            display: flex;
+            gap: 4px;
+            margin-top: 4px;
+        }
+        .subtitle-item .time-inputs input {
+            width: 70px;
+            padding: 2px 4px;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            font-size: 11px;
+            font-family: monospace;
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+        /* ========== 时间轴 ========== */
+        .timeline-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+        .timeline-header .info {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .timeline-tracks {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            position: relative;
+            min-height: 0;
+        }
+        .timeline-track {
+            position: relative;
+            height: 32px;
+            background: var(--bg-page);
+            border-radius: var(--radius-xs);
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .timeline-track .track-label {
+            position: absolute;
+            left: 4px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 10px;
+            color: var(--text-muted);
+            z-index: 2;
+            background: var(--bg-page);
+            padding: 0 4px;
+        }
+        .timeline-track .segment {
+            position: absolute;
+            height: 70%;
+            top: 15%;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            padding: 0 6px;
+            font-size: 10px;
+            color: white;
+            overflow: hidden;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: opacity 0.15s;
+        }
+        .timeline-track .segment:hover { opacity: 0.8; }
+        .timeline-track.video-track .segment {
+            background: var(--primary);
+            opacity: 0.6;
+        }
+        .timeline-track.subtitle-track .segment {
+            background: var(--success);
+            opacity: 0.5;
+            height: 50%;
+            top: 25%;
+        }
+        .timeline-playhead {
+            position: absolute;
+            width: 2px;
+            height: 100%;
+            background: var(--danger);
+            top: 0;
+            z-index: 10;
+            pointer-events: none;
+            transition: left 0.1s linear;
+        }
+        .timeline-playhead::before {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            width: 10px;
+            height: 10px;
+            background: var(--danger);
+            border-radius: 50%;
+        }
+        .timeline-ruler {
+            position: relative;
+            height: 16px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+        .timeline-ruler .tick {
+            position: absolute;
+            top: 0;
+            font-size: 9px;
+            color: var(--text-muted);
+            transform: translateX(-50%);
+        }
+        .timeline-ruler .tick::before {
+            content: '';
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            width: 1px;
+            height: 4px;
+            background: var(--border);
+        }
+        /* ========== 弹窗 ========== */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(2px);
+        }
+        .modal {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 24px;
+            max-width: 520px;
+            width: 90%;
+            box-shadow: var(--shadow-lg);
+        }
+        .modal h2 {
+            font-size: 17px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .modal p {
+            color: var(--text-secondary);
+            margin-bottom: 18px;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+        .modal-actions button {
+            padding: 8px 20px;
+            border: none;
+            border-radius: var(--radius-xs);
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .modal-actions .btn-cancel {
+            background: var(--border);
+            color: var(--text-primary);
+        }
+        .modal-actions .btn-cancel:hover {
+            background: #d0d5dd;
+        }
+        .modal-actions .btn-confirm {
+            background: var(--primary);
+            color: white;
+        }
+        .modal-actions .btn-confirm:hover {
+            background: var(--primary-hover);
+        }
+        /* ========== 空状态 ========== */
+        .empty-state {
+            text-align: center;
+            padding: 30px 16px;
+            color: var(--text-muted);
+        }
+        .empty-state .icon {
+            font-size: 36px;
+            margin-bottom: 8px;
+        }
+        .empty-state .text {
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        /* ========== 系统日志弹窗 ========== */
+        .log-panel {
+            display: none;
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            height: 280px;
+            background: #0d1117;
+            color: #7ee787;
+            font-family: "SF Mono", "Fira Code", "Courier New", monospace;
+            font-size: 12px;
+            padding: 12px 16px;
+            overflow-y: auto;
+            z-index: 999;
+            border-top: 2px solid var(--primary);
+        }
+        .log-panel.open { display: block; }
+        .log-panel .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            color: #8b949e;
+            font-size: 12px;
+        }
+        .log-panel .log-header button {
+            background: none;
+            border: 1px solid #30363d;
+            color: #8b949e;
+            padding: 2px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+        .log-panel .log-header button:hover {
+            background: #21262d;
+        }
+        /* ========== 历史任务弹窗 ========== */
+        .history-item {
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xs);
+            margin-bottom: 6px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .history-item:hover {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+        .history-item .name {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .history-item .meta {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            display: flex;
+            gap: 12px;
+        }
+        .history-item .status-badge {
+            display: inline-block;
+            padding: 1px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        .status-badge.completed {
+            background: rgba(16,185,129,0.1);
+            color: var(--success);
+        }
+        .status-badge.failed {
+            background: rgba(239,68,68,0.1);
+            color: var(--danger);
+        }
+        .status-badge.running {
+            background: rgba(245,158,11,0.1);
+            color: var(--warning);
+        }
+        /* ========== 滚动条美化 ========== */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+        /* ========== 响应式 ========== */
+        @media (max-width: 1100px) {
+            .main-body {
+                grid-template-columns: 280px 1fr 280px;
+            }
+        }
+        @media (max-width: 900px) {
+            .main-body {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto 1fr auto auto;
+            }
+            .panel-left { max-height: 300px; }
+            .panel-right { max-height: 250px; }
+            .panel-timeline { height: 120px; }
+        }
+        @media (max-width: 600px) {
+            .header { padding: 0 12px; }
+            .header-left h1 { font-size: 14px; }
+            .header-actions button {
+                padding: 5px 10px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- ========== 标题栏 ========== -->
+    <div class="header">
+        <div class="header-left">
+            <span class="logo">🎬</span>
+            <h1>视频剪辑智能体</h1>
+        </div>
+        <div class="header-actions">
+            <button class="btn-primary-action" id="btnStartEdit" onclick="startSmartEdit()">🚀 开始智能剪辑</button>
+            <button id="btnSaveSubtitle" onclick="saveSubtitleEdits()">💾 保存字幕修改</button>
+            <button id="btnExport" onclick="exportVideo()">📤 导出新版视频</button>
+            <button onclick="showHistory()">📋 历史任务</button>
+            <button onclick="toggleLog()">🔧 系统检测</button>
+        </div>
+    </div>
+    <!-- ========== 主体 ========== -->
+    <div class="main-body">
+        <!-- 左侧：素材区 -->
+        <div class="panel-left">
+            <div>
+                <div class="section-title">📁 素材管理</div>
+                <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+                    <div class="icon">📹</div>
+                    <div class="text">
+                        <strong>点击上传</strong> 或拖拽 MP4 到此处
+                    </div>
+                    <div class="hint">请按最终成片需要的播放顺序上传 MP4 视频。上传后也可以拖动调整顺序。</div>
+                    <input type="file" id="fileInput" accept=".mp4" multiple style="display:none" onchange="handleFileSelect(event)">
+                </div>
+            </div>
+            <div class="video-list-container">
+                <div class="section-title">📋 视频列表 <span class="badge" id="videoCount">0</span></div>
+                <div class="video-list" id="videoList">
+                    <div class="empty-state">
+                        <div class="icon">📹</div>
+                        <div class="text">上传 MP4 文件后<br>视频将在此显示</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- 中间：预览区 -->
+        <div class="panel-center">
+            <div class="preview-container">
+                <div class="section-title">👁 视频预览</div>
+                <div class="preview-area" id="previewArea">
+                    <div class="preview-placeholder" id="previewPlaceholder">
+                        <div class="icon">🎬</div>
+                        <div class="text">
+                            上传视频后点击「开始智能剪辑」<br>
+                            系统将自动识别人物说话、删除重复片段、<br>
+                            生成字幕并合成最终视频
+                        </div>
+                    </div>
+                    <video id="previewVideo" controls style="display:none" onclick="handleVideoClick(event)"></video>
+                    <div class="subtitle-overlay" id="subtitleOverlay" style="display:none"></div>
+                </div>
+            </div>
+            <div class="progress-container" id="progressContainer" style="display:none">
+                <div class="progress-bar">
+                    <div class="fill" id="progressFill" style="width:0%"></div>
+                </div>
+                <div class="progress-text" id="progressText">
+                    <span class="spinner"></span>
+                    准备中...
+                </div>
+            </div>
+            <div class="download-bar" id="downloadBar">
+                <button id="btnDownloadOriginal" onclick="downloadVideo('original')" disabled>⬇ 下载初始视频</button>
+                <button id="btnDownloadEdited" onclick="downloadVideo('edited')" disabled>⬇ 下载修改后视频</button>
+            </div>
+        </div>
+        <!-- 右侧：字幕精修区 -->
+        <div class="panel-right">
+            <div class="section-title">✏️ 字幕精修</div>
+            <div class="subtitle-list" id="subtitleList">
+                <div class="empty-state">
+                    <div class="icon">💬</div>
+                    <div class="text">完成智能剪辑后<br>字幕将在此显示并可编辑</div>
+                </div>
+            </div>
+        </div>
+        <!-- 底部：时间轴 -->
+        <div class="panel-timeline">
+            <div class="timeline-header">
+                <div class="section-title" style="margin-bottom:0">⏱ 时间轴</div>
+                <div class="info" id="timelineInfo">总时长: --:--</div>
+            </div>
+            <div class="timeline-tracks">
+                <div class="timeline-track video-track" id="videoTrack">
+                    <span class="track-label">🎬 视频</span>
+                    <div class="timeline-playhead" id="playhead" style="left:0"></div>
+                </div>
+                <div class="timeline-track subtitle-track" id="subtitleTrack">
+                    <span class="track-label">💬 字幕</span>
+                </div>
+                <div class="timeline-ruler" id="timelineRuler"></div>
+            </div>
+        </div>
+    </div>
+    <!-- ========== 系统日志面板 ========== -->
+    <div class="log-panel" id="logPanel">
+        <div class="log-header">
+            <span>🔧 系统检测 / 高级日志</span>
+            <button onclick="toggleLog()">关闭</button>
+        </div>
+        <div id="logContent">
+            <div style="color:#8b949e">正在检测系统环境...</div>
+        </div>
+    </div>
+    <!-- ========== 确认弹窗 ========== -->
+    <div class="modal-overlay" id="confirmModal" style="display:none">
+        <div class="modal">
+            <h2>⚠️ 确认视频顺序</h2>
+            <p id="confirmText">系统会按照当前列表顺序处理视频，请确认顺序正确。</p>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeConfirm()">取消</button>
+                <button class="btn-confirm" onclick="confirmStart()">确认开始</button>
+            </div>
+        </div>
+    </div>
+    <!-- ========== 历史任务弹窗 ========== -->
+    <div class="modal-overlay" id="historyModal" style="display:none">
+        <div class="modal" style="max-width:650px;max-height:80vh;overflow-y:auto;">
+            <h2>📋 历史任务</h2>
+            <div id="historyList"></div>
+            <div class="modal-actions" style="margin-top:12px">
+                <button class="btn-cancel" onclick="closeHistory()">关闭</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        // ========== 全局状态 ==========
+        let uploadedFiles = []
+        let currentJobId = null
+        let subtitles = []
+        let editingSubtitleIndex = -1
+        let editingOverlayIndex = -1
+        let progressInterval = null
+        let currentVideoUrl = null
+        let videoDuration = 0
+        let isPlaying = false
+        let playheadInterval = null
+        let hasEditedVideo = false
+        let logLines = []
+        // ========== 上传功能 ==========
+        const uploadZone = document.getElementById('uploadZone')
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault()
+            uploadZone.classList.add('dragover')
+        })
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover')
+        })
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault()
+            uploadZone.classList.remove('dragover')
+            const files = Array.from(e.dataTransfer.files).filter(f => f.name.toLowerCase().endsWith('.mp4'))
+            if (files.length === 0) {
+                alert('当前仅支持 MP4 视频，请重新选择。')
+                return
+            }
+            uploadFiles(files)
+        })
+        function handleFileSelect(event) {
+            const files = Array.from(event.target.files).filter(f => f.name.toLowerCase().endsWith('.mp4'))
+            if (files.length === 0) {
+                alert('当前仅支持 MP4 视频，请重新选择。')
+                return
+            }
+            uploadFiles(files)
+            event.target.value = ''
+        }
+        function makeLocalUploadItem(file) {
+            return {
+                clientId: `${Date.now()}_${Math.random().toString(16).slice(2)}`,
+                originalName: file.name,
+                savedName: '',
+                size: file.size,
+                duration: 0,
+                uploadStatus: 'uploading',
+                uploadMessage: '上传中'
+            }
+        }
+        function normalizeUploadResponse(data) {
+            if (!data) return []
+            if (Array.isArray(data.files)) return data.files
+            if (data.file) return [data.file]
+            if (Array.isArray(data.uploadedFiles)) return data.uploadedFiles
+            return []
+        }
+        async function uploadFiles(files) {
+            const pendingItems = files.map(makeLocalUploadItem)
+            uploadedFiles = [...uploadedFiles, ...pendingItems]
+            renderVideoList()
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i]
+                const pendingItem = pendingItems[i]
+                const formData = new FormData()
+                formData.append('file', file)
+                try {
+                    const res = await fetch('/api/upload', {
+                        method: 'POST',
+                        body: formData
+                    })
+                    const data = await res.json()
+                    if (!res.ok) {
+                        throw new Error(data.error || '上传失败')
+                    }
+                    const uploaded = normalizeUploadResponse(data)
+                    if (uploaded.length === 0) {
+                        throw new Error('上传接口没有返回文件信息')
+                    }
+                    const uploadedFile = uploaded[0]
+                    uploadedFiles = uploadedFiles.map(item => item.clientId === pendingItem.clientId
+                        ? {
+                            ...uploadedFile,
+                            clientId: pendingItem.clientId,
+                            duration: uploadedFile.duration || 0,
+                            uploadStatus: 'uploaded',
+                            uploadMessage: '已上传'
+                        }
+                        : item
+                    )
+                } catch (e) {
+                    console.error('Upload failed:', e)
+                    uploadedFiles = uploadedFiles.map(item => item.clientId === pendingItem.clientId
+                        ? {
+                            ...item,
+                            uploadStatus: 'failed',
+                            uploadMessage: e.message || '上传失败'
+                        }
+                        : item
+                    )
+                }
+                renderVideoList()
+            }
+        }
+        function renderVideoList() {
+            const list = document.getElementById('videoList')
+            const count = document.getElementById('videoCount')
+            count.textContent = uploadedFiles.length
+            if (uploadedFiles.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📹</div>
+                        <div class="text">上传 MP4 文件后<br>视频将在此显示</div>
+                    </div>
+                `
+                return
+            }
+            list.innerHTML = uploadedFiles.map((file, index) => `
+                <div class="video-item ${file.uploadStatus === 'uploading' ? 'uploading' : ''} ${file.uploadStatus === 'failed' ? 'failed' : ''}" draggable="true" data-index="${index}">
+                    <span class="drag-handle">⠿</span>
+                    <span class="order-badge">${index + 1}</span>
+                    <div class="thumb">🎬</div>
+                    <div class="info">
+                        <div class="name">${file.originalName || file.savedName}</div>
+                        <div class="meta">
+                            <span>${formatFileSize(file.size)}</span>
+                            ${file.duration ? `<span>${formatTimeDisplay(file.duration)}</span>` : ''}
+                            <span class="status ${file.uploadStatus || 'uploaded'}">${file.uploadMessage || '已上传'}</span>
+                        </div>
+                    </div>
+                    <button class="delete-btn" onclick="removeFile(${index})">✕</button>
+                </div>
+            `).join('')
+            // 拖拽排序
+            const items = list.querySelectorAll('.video-item')
+            items.forEach(item => {
+                item.addEventListener('dragstart', handleDragStart)
+                item.addEventListener('dragover', handleDragOver)
+                item.addEventListener('drop', handleDrop)
+                item.addEventListener('dragend', handleDragEnd)
+                item.addEventListener('dragenter', handleDragEnter)
+                item.addEventListener('dragleave', handleDragLeave)
+            })
+        }
+        let dragIndex = null
+        function handleDragStart(e) {
+            dragIndex = parseInt(e.target.closest('.video-item').dataset.index)
+            e.target.closest('.video-item').classList.add('dragging')
+            e.dataTransfer.effectAllowed = 'move'
+        }
+        function handleDragOver(e) {
+            e.preventDefault()
+            e.dataTransfer.dropEffect = 'move'
+        }
+        function handleDragEnter(e) {
+            e.preventDefault()
+            const item = e.target.closest('.video-item')
+            if (item) item.classList.add('drag-over')
+        }
+        function handleDragLeave(e) {
+            const item = e.target.closest('.video-item')
+            if (item) item.classList.remove('drag-over')
+        }
+        function handleDrop(e) {
+            e.preventDefault()
+            const item = e.target.closest('.video-item')
+            if (!item) return
+            item.classList.remove('drag-over')
+            const targetIndex = parseInt(item.dataset.index)
+            if (dragIndex !== null && dragIndex !== targetIndex) {
+                const [moved] = uploadedFiles.splice(dragIndex, 1)
+                uploadedFiles.splice(targetIndex, 0, moved)
+                renderVideoList()
+            }
+        }
+        function handleDragEnd(e) {
+            document.querySelectorAll('.video-item').forEach(el => {
+                el.classList.remove('dragging', 'drag-over')
+            })
+            dragIndex = null
+        }
+        function removeFile(index) {
+            uploadedFiles.splice(index, 1)
+            renderVideoList()
+        }
+        function formatFileSize(bytes) {
+            if (!bytes) return '--'
+            if (bytes < 1024) return bytes + ' B'
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
+        }
+        // ========== 智能剪辑 ==========
+        function startSmartEdit() {
+            if (uploadedFiles.length === 0) {
+                alert('请先上传 MP4 视频文件')
+                return
+            }
+            const uploadingCount = uploadedFiles.filter(file => file.uploadStatus === 'uploading').length
+            if (uploadingCount > 0) {
+                alert('视频还在上传中，请稍等上传完成后再开始剪辑。')
+                return
+            }
+            const readyFiles = getReadyUploadedFiles()
+            if (readyFiles.length === 0) {
+                alert('还没有上传成功的视频，请删除失败项后重新上传。')
+                return
+            }
+            document.getElementById('confirmText').textContent =
+                `您已上传 ${readyFiles.length} 个视频。系统会按照当前列表顺序处理视频，请确认顺序正确。`
+            document.getElementById('confirmModal').style.display = 'flex'
+        }
+        function closeConfirm() {
+            document.getElementById('confirmModal').style.display = 'none'
+        }
+        async function confirmStart() {
+            closeConfirm()
+            showProgress('正在开始处理...', 0)
+            document.getElementById('btnStartEdit').disabled = true
+            try {
+                const readyFiles = getReadyUploadedFiles()
+                const res = await fetch('/api/pipeline/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ files: readyFiles })
+                })
+                const data = await res.json()
+                if (data.jobId) {
+                    currentJobId = data.jobId
+                    startProgressPolling(data.jobId)
+                } else {
+                    showProgress('❌ 启动失败: ' + (data.error || '未知错误'), 0)
+                    document.getElementById('btnStartEdit').disabled = false
+                }
+            } catch (e) {
+                console.error('Start pipeline failed:', e)
+                showProgress('❌ 启动失败: ' + e.message, 0)
+                document.getElementById('btnStartEdit').disabled = false
+            }
+        }
+        function getReadyUploadedFiles() {
+            return uploadedFiles.filter(file => file.savedName && file.uploadStatus !== 'failed' && file.uploadStatus !== 'uploading')
+        }
+        const PROGRESS_MAP = {
+            'import': { msg: '正在导入视频', pct: 5 },
+            'analyze': { msg: '正在分析视频内容', pct: 15 },
+            'asr': { msg: '正在识别人物说话', pct: 30 },
+            'dedupe': { msg: '正在删除重复片段', pct: 50 },
+            'subtitle': { msg: '正在生成字幕', pct: 70 },
+            'render': { msg: '正在合成视频', pct: 85 },
+            'complete': { msg: '已完成，可精修字幕', pct: 100 },
+            'error': { msg: '处理失败', pct: 0 }
+        }
+        function showProgress(message, percent) {
+            const container = document.getElementById('progressContainer')
+            const fill = document.getElementById('progressFill')
+            const text = document.getElementById('progressText')
+            container.style.display = 'block'
+            fill.style.width = percent + '%'
+            text.innerHTML = (percent < 100 && percent > 0)
+                ? `<span class="spinner"></span> ${message}`
+                : message
+        }
+        function startProgressPolling(jobId) {
+            if (progressInterval) clearInterval(progressInterval)
+            progressInterval = setInterval(async () => {
+                try {
+                    const res = await fetch(`/api/job/${jobId}`)
+                    const data = await res.json()
+                    if (data.progress) {
+                        const step = data.progress.step || ''
+                        const mapped = PROGRESS_MAP[step]
+                        const msg = mapped ? mapped.msg : (data.progress.message || '处理中...')
+                        const pct = mapped ? mapped.pct : (data.progress.percent || 0)
+                        showProgress(msg, pct)
+                    }
+                    if (data.status === 'completed') {
+                        clearInterval(progressInterval)
+                        progressInterval = null
+                        showProgress('✅ 已完成，可精修字幕', 100)
+                        document.getElementById('btnStartEdit').disabled = false
+                        loadJobResult(jobId)
+                    } else if (data.status === 'failed') {
+                        clearInterval(progressInterval)
+                        progressInterval = null
+                        showProgress('❌ 处理失败: ' + (data.error || '请查看系统日志'), 0)
+                        document.getElementById('btnStartEdit').disabled = false
+                    }
+                } catch (e) {
+                    console.error('Polling failed:', e)
+                }
+            }, 2000)
+        }
+        async function loadJobResult(jobId) {
+            try {
+                const res = await fetch(`/api/job/${jobId}`)
+                const data = await res.json()
+                // Determine which video to show: edited > final_with_subtitle > final
+                hasEditedVideo = data.hasEditedVideo || data.outputFiles.includes('edited_final.mp4')
+                const videoFile = data.outputFiles.includes('edited_final.mp4') ? 'edited_final.mp4'
+                    : data.outputFiles.find(f => f.includes('final_with_subtitle') || f.includes('final'))
+                    || data.outputFiles[0]
+                if (data.hasFinalVideo || data.outputFiles.length > 0) {
+                    if (videoFile) {
+                        const videoUrl = `/api/video/${jobId}/output/${videoFile}`
+                        showVideo(videoUrl)
+                    }
+                }
+                // Update download buttons
+                const hasOriginal = data.hasFinalVideo || data.outputFiles.some(f => f.includes('final'))
+                document.getElementById('btnDownloadOriginal').disabled = !hasOriginal
+                document.getElementById('btnDownloadEdited').disabled = !hasEditedVideo
+                const downloadBar = document.getElementById('downloadBar')
+                downloadBar.classList.toggle('show', hasOriginal || hasEditedVideo)
+                if (data.subtitles && data.subtitles.length > 0) {
+                    subtitles = data.subtitles.map(s => ({
+                        ...s,
+                        start: s.start || 0,
+                        end: s.end || 0,
+                        text: s.text || ''
+                    }))
+                    renderSubtitles()
+                    updateTimeline()
+                    updateSubtitleOverlay()
+                }
+            } catch (e) {
+                console.error('Load job result failed:', e)
+            }
+        }
+        function showVideo(url) {
+            const video = document.getElementById('previewVideo')
+            const placeholder = document.getElementById('previewPlaceholder')
+            video.style.display = 'block'
+            placeholder.style.display = 'none'
+            video.src = url
+            video.load()
+            currentVideoUrl = url
+            video.addEventListener('loadedmetadata', () => {
+                videoDuration = video.duration || 0
+                updateTimeline()
+            })
+            video.addEventListener('timeupdate', () => {
+                updatePlayhead()
+                updateSubtitleOverlay()
+            })
+            video.addEventListener('play', () => {
+                isPlaying = true
+                if (playheadInterval) clearInterval(playheadInterval)
+                playheadInterval = setInterval(updatePlayhead, 100)
+            })
+            video.addEventListener('pause', () => {
+                isPlaying = false
+                if (playheadInterval) {
+                    clearInterval(playheadInterval)
+                    playheadInterval = null
+                }
+            })
+            video.addEventListener('ended', () => {
+                isPlaying = false
+                if (playheadInterval) {
+                    clearInterval(playheadInterval)
+                    playheadInterval = null
+                }
+            })
+        }
+        // ========== 时间轴 ==========
+        function updateTimeline() {
+            if (!videoDuration || videoDuration <= 0) return
+            document.getElementById('timelineInfo').textContent = `总时长: ${formatTimeDisplay(videoDuration)}`
+            // 视频轨道
+            const videoTrack = document.getElementById('videoTrack')
+            const existingSegments = videoTrack.querySelectorAll('.segment:not(.timeline-playhead)')
+            existingSegments.forEach(el => el.remove())
+            // 简单显示一个片段
+            const seg = document.createElement('div')
+            seg.className = 'segment'
+            seg.style.left = '0'
+            seg.style.width = '100%'
+            seg.textContent = '最终视频'
+            videoTrack.appendChild(seg)
+            // 字幕轨道
+            const subtitleTrack = document.getElementById('subtitleTrack')
+            const existingSubs = subtitleTrack.querySelectorAll('.segment:not(.timeline-playhead)')
+            existingSubs.forEach(el => el.remove())
+            if (subtitles.length > 0) {
+                subtitles.forEach((sub, i) => {
+                    const seg = document.createElement('div')
+                    seg.className = 'segment'
+                    const left = (sub.start / videoDuration) * 100
+                    const width = ((sub.end - sub.start) / videoDuration) * 100
+                    seg.style.left = Math.max(0, left) + '%'
+                    seg.style.width = Math.max(0.5, width) + '%'
+                    seg.textContent = sub.text ? sub.text.substring(0, 15) : `#${i+1}`
+                    seg.title = sub.text || ''
+                    seg.onclick = () => selectSubtitle(i)
+                    subtitleTrack.appendChild(seg)
+                })
+            }
+            // 标尺
+            const ruler = document.getElementById('timelineRuler')
+            ruler.innerHTML = ''
+            const interval = videoDuration > 120 ? 30 : videoDuration > 60 ? 15 : 5
+            for (let t = 0; t <= videoDuration; t += interval) {
+                const tick = document.createElement('div')
+                tick.className = 'tick'
+                tick.style.left = (t / videoDuration) * 100 + '%'
+                tick.textContent = formatTimeDisplay(t)
+                ruler.appendChild(tick)
+            }
+        }
+        function updatePlayhead() {
+            const video = document.getElementById('previewVideo')
+            if (!video || !videoDuration || videoDuration <= 0) return
+            const pct = (video.currentTime / videoDuration) * 100
+            document.getElementById('playhead').style.left = Math.min(100, Math.max(0, pct)) + '%'
+        }
+        // ========== 字幕覆盖层 ==========
+        function updateSubtitleOverlay() {
+            const video = document.getElementById('previewVideo')
+            const overlay = document.getElementById('subtitleOverlay')
+            if (!video || !subtitles.length) {
+                overlay.style.display = 'none'
+                return
+            }
+            const currentTime = video.currentTime
+            const currentSub = subtitles.find((s, i) => {
+                return currentTime >= (s.start || 0) && currentTime <= (s.end || 0)
+            })
+            if (currentSub) {
+                overlay.style.display = 'block'
+                const idx = subtitles.indexOf(currentSub)
+                if (editingOverlayIndex === idx) {
+                    overlay.innerHTML = `
+                        <div class="sub-line editing">
+                            <input type="text" value="${escapeHtml(currentSub.text || '')}" 
+                                   onchange="updateOverlaySubtitle(${idx}, this.value)"
+                                   onblur="finishOverlayEdit()" autofocus>
+                        </div>
+                    `
+                    const input = overlay.querySelector('input')
+                    if (input) setTimeout(() => input.focus(), 50)
+                } else {
+                    overlay.innerHTML = `
+                        <div class="sub-line" onclick="startOverlayEdit(${idx})">${escapeHtml(currentSub.text || '')}</div>
+                    `
+                }
+            } else {
+                overlay.style.display = 'none'
+            }
+        }
+        function startOverlayEdit(index) {
+            editingOverlayIndex = index
+            editingSubtitleIndex = index
+            renderSubtitles()
+            updateSubtitleOverlay()
+        }
+        function finishOverlayEdit() {
+            editingOverlayIndex = -1
+            editingSubtitleIndex = -1
+            renderSubtitles()
+        }
+        function updateOverlaySubtitle(index, text) {
+            if (subtitles[index]) {
+                subtitles[index].text = text
+            }
+            editingOverlayIndex = -1
+            renderSubtitles()
+        }
+        function handleVideoClick(event) {
+            const video = document.getElementById('previewVideo')
+            if (video) {
+                if (video.paused) video.play()
+                else video.pause()
+            }
+        }
+        // ========== 字幕编辑 ==========
+        function renderSubtitles() {
+            const list = document.getElementById('subtitleList')
+            if (!subtitles || subtitles.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">💬</div>
+                        <div class="text">完成智能剪辑后<br>字幕将在此显示并可编辑</div>
+                    </div>
+                `
+                return
+            }
+            list.innerHTML = subtitles.map((sub, index) => {
+                const isActive = index === editingSubtitleIndex || index === editingOverlayIndex
+                return `
+                    <div class="subtitle-item ${isActive ? 'active' : ''}" 
+                         onclick="selectSubtitle(${index})" data-index="${index}">
+                        <div class="time">${formatTimeDisplay(sub.start)} → ${formatTimeDisplay(sub.end)}</div>
+                        ${isActive
+                            ? `<input class="text-input" value="${escapeHtml(sub.text || '')}" 
+                                     onchange="updateSubtitleText(${index}, this.value)" 
+                                     onblur="finishEditSubtitle()" autofocus>`
+                            : `<div class="text">${escapeHtml(sub.text || '')}</div>`
+                        }
+                    </div>
+                `
+            }).join('')
+        }
+        function selectSubtitle(index) {
+            editingSubtitleIndex = index
+            editingOverlayIndex = -1
+            renderSubtitles()
+            // 跳转到视频对应位置
+            const video = document.getElementById('previewVideo')
+            if (video && subtitles[index]) {
+                video.currentTime = subtitles[index].start || 0
+            }
+            // 滚动到当前字幕
+            const items = document.querySelectorAll('.subtitle-item')
+            if (items[index]) {
+                items[index].scrollIntoView({ behavior: 'smooth', block: 'center' })
+            }
+        }
+        function updateSubtitleText(index, text) {
+            if (subtitles[index]) {
+                subtitles[index].text = text
+            }
+        }
+        function finishEditSubtitle() {
+            editingSubtitleIndex = -1
+            renderSubtitles()
+        }
+        async function saveSubtitleEdits() {
+            if (!currentJobId) {
+                alert('请先完成智能剪辑')
+                return
+            }
+            if (!subtitles || subtitles.length === 0) {
+                alert('没有字幕可保存')
+                return
+            }
+            try {
+                const res = await fetch('/api/subtitle/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ jobId: currentJobId, subtitles })
+                })
+                const data = await res.json()
+                if (data.success) {
+                    alert('✅ 字幕已保存')
+                } else {
+                    alert('保存失败: ' + (data.error || '未知错误'))
+                }
+            } catch (e) {
+                alert('保存失败: ' + e.message)
+            }
+        }
+        async function exportVideo() {
+            if (!currentJobId) {
+                alert('请先完成智能剪辑')
+                return
+            }
+            try {
+                const res = await fetch('/api/video/export', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ jobId: currentJobId })
+                })
+                const data = await res.json()
+                if (data.success) {
+                    hasEditedVideo = true
+                    document.getElementById('btnDownloadEdited').disabled = false
+                    const downloadBar = document.getElementById('downloadBar')
+                    if (!downloadBar.classList.contains('show')) downloadBar.classList.add('show')
+                    const videoUrl = `/api/video/${currentJobId}/output/edited_final.mp4?t=${Date.now()}`
+                    showVideo(videoUrl)
+                } else {
+                    alert('导出失败: ' + (data.error || '未知错误'))
+                }
+            } catch (e) {
+                alert('导出失败: ' + e.message)
+            }
+        }
+        function downloadVideo(type) {
+            if (!currentJobId) return
+            const fileName = type === 'edited' ? 'edited_final.mp4' : 'final_with_subtitle.mp4'
+            const url = `/api/video/${currentJobId}/output/${fileName}`
+            const btn = type === 'edited' ? document.getElementById('btnDownloadEdited')
+                : document.getElementById('btnDownloadOriginal')
+            btn.textContent = '⬇ 下载中...'
+            btn.disabled = true
+            fetch(url)
+                .then(res => {
+                    if (!res.ok) throw new Error('视频文件不存在')
+                    return res.blob()
+                })
+                .then(blob => {
+                    const a = document.createElement('a')
+                    a.href = URL.createObjectURL(blob)
+                    a.download = fileName
+                    a.style.display = 'none'
+                    document.body.appendChild(a)
+                    a.click()
+                    document.body.removeChild(a)
+                    URL.revokeObjectURL(a.href)
+                    btn.textContent = type === 'edited' ? '⬇ 下载修改后视频' : '⬇ 下载初始视频'
+                    btn.disabled = false
+                })
+                .catch(e => {
+                    alert('下载失败: ' + e.message)
+                    btn.textContent = type === 'edited' ? '⬇ 下载修改后视频' : '⬇ 下载初始视频'
+                    btn.disabled = false
+                })
+        }
+        // ========== 历史任务 ==========
+        async function showHistory() {
+            try {
+                const res = await fetch('/api/jobs')
+                const data = await res.json()
+                const list = document.getElementById('historyList')
+                if (data.jobs && data.jobs.length > 0) {
+                    list.innerHTML = data.jobs.map(job => `
+                        <div class="history-item" onclick="loadHistoryJob('${job.id}')">
+                            <div class="name">${job.name}</div>
+                            <div class="meta">
+                                <span class="status-badge ${job.status}">${job.status === 'completed' ? '已完成' : job.status === 'failed' ? '失败' : job.status === 'running' ? '处理中' : job.status}</span>
+                                <span>${new Date(job.createdAt).toLocaleString()}</span>
+                                ${job.hasVideo ? '<span>✅ 有输出视频</span>' : ''}
+                            </div>
+                        </div>
+                    `).join('')
+                } else {
+                    list.innerHTML = '<div class="empty-state"><div class="icon">📋</div><div class="text">暂无历史任务</div></div>'
+                }
+                document.getElementById('historyModal').style.display = 'flex'
+            } catch (e) {
+                console.error('Load history failed:', e)
+            }
+        }
+        function closeHistory() {
+            document.getElementById('historyModal').style.display = 'none'
+        }
+        async function loadHistoryJob(jobId) {
+            closeHistory()
+            currentJobId = jobId
+            showProgress('正在加载历史任务...', 50)
+            await loadJobResult(jobId)
+            showProgress('✅ 已加载历史任务', 100)
+            setTimeout(() => {
+                document.getElementById('progressContainer').style.display = 'none'
+            }, 2000)
+        }
+        // ========== 系统日志 ==========
+        async function toggleLog() {
+            const panel = document.getElementById('logPanel')
+            panel.classList.toggle('open')
+            if (panel.classList.contains('open')) {
+                await loadSystemStatus()
+            }
+        }
+        async function loadSystemStatus() {
+            const logContent = document.getElementById('logContent')
+            logContent.innerHTML = '<div style="color:#8b949e">正在检测系统环境...</div>'
+            try {
+                const res = await fetch('/api/system/status')
+                const data = await res.json()
+                logContent.innerHTML = `
+                    <div>═══════════════════════════════════════</div>
+                    <div>🔧 系统环境检测</div>
+                    <div>═══════════════════════════════════════</div>
+                    <div>🐍 Python: ${data.python?.available ? '✅ ' + (data.python.version || '可用') : '❌ 不可用'}</div>
+                    <div>🎞️ FFmpeg: ${data.ffmpeg?.available ? '✅ ' + (data.ffmpeg.version || '可用') : '❌ 不可用'}</div>
+                    <div>🎥 FFprobe: ${data.ffprobe?.available ? '✅ ' + (data.ffprobe.version || '可用') : '❌ 不可用'}</div>
+                    <div>═══════════════════════════════════════</div>
+                    <div>📂 任务目录: ${data.jobsDir || '--'}</div>
+                    <div>📂 上传目录: ${data.uploadsDir || '--'}</div>
+                    <div>═══════════════════════════════════════</div>
+                    <div>⏱ 检测时间: ${new Date().toLocaleString()}</div>
+                    <div>═══════════════════════════════════════</div>
+                `
+            } catch (e) {
+                logContent.innerHTML = `<div style="color:#ef4444">❌ 系统检测失败: ${e.message}</div>`
+            }
+        }
+        // ========== 工具函数 ==========
+        function formatTimeDisplay(seconds) {
+            if (!seconds && seconds !== 0) return '00:00'
+            const m = Math.floor(seconds / 60)
+            const s = Math.floor(seconds % 60)
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+        }
+        function escapeHtml(text) {
+            if (!text) return ''
+            return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;')
+        }
+        // ========== 初始化 ==========
+        // 检测主题
+        const search = new URLSearchParams(location.search)
+        if (search.get('colorScheme') === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark')
+        }
+        // 键盘快捷键
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeConfirm()
+                closeHistory()
+                editingSubtitleIndex = -1
+                editingOverlayIndex = -1
+                renderSubtitles()
+            }
+            if (e.key === ' ' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+                e.preventDefault()
+                const video = document.getElementById('previewVideo')
+                if (video) {
+                    if (video.paused) video.play()
+                    else video.pause()
+                }
+            }
+        })
+        console.log('🎬 视频剪辑智能体 v2.0 已加载')
+    </script>
+</body>
+</html>

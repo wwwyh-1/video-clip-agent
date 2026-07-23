@@ -1,0 +1,11 @@
+{
+  "type": "module",
+  "private": true,
+  "name": "@aipy-pro/video-edit-agent",
+  "version": "1.0.0",
+  "description": "视频剪辑智能体 - AI驱动的自动化视频编辑工具",
+  "scripts": {
+    "dev": "node server.js"
+  },
+  "dependencies": {}
+}
